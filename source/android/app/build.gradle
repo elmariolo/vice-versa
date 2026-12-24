@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.viceversa.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.viceversa.app'
+        minSdk 30          // Android 11, igual que el mod
+        targetSdk 35
+        versionCode 1      // must be kAppVersion in src/menu_protocol.h of the DLL
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug  // para instalarla sin crear una clave
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+base {
+    archivesName = 'Vice-Versa'
+}

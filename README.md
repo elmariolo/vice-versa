@@ -1,189 +1,227 @@
-![Real Android Phone Mod](docs/media/banner.jpg)
+<p align="center"><img src="cover.png" alt="Vice-Versa" width="100%"></p>
 
-# Real Android Phone
+# Vice-Versa
 
-**Your own Android phone, on the phone in Vice City.** Open the in-game phone, hold **T**, and it shows the live screen of your real phone. Use it with the mouse. Calls and messages ring in the game.
+**Your real Android phone inside the game, and the game's phone inside your real Android phone.**
 
-**[⬇ Download](https://github.com/bwcon/vice-real-phone/releases)** · **[Install](#install)** · **[Connect your phone](#connect-your-phone)** · **[Buttons](#buttons)**
+Vice-Versa is a mod for GTA VI 1.0.2.1 that joins the in-game phone and your real Android phone,
+in both directions. It is based on [vice-real-phone](https://github.com/bwcon/vice-real-phone) by
+**bwcon**, and grows it into a two-way link: everything the original did, plus the game's own phone
+on your Android.
 
-🌴 **[Check out my other mods here](https://bwcon.github.io/vcmods/)**
+> Vice-Versa is a fork of bwcon's work. All the credit for the original idea, the phone link and
+> the in-game phone screen goes to bwcon: see [Credits](#credits).
 
-<p align="center"><img src="docs/media/in-game.jpg" width="520" alt="The in-game phone shows Chrome from a real Android phone"></p>
+[Features](#features) · [What you need](#what-you-need) · [Install](#install) ·
+[Connect your phone](#connect-your-phone) · [Keys](#keys) · [Questions](#questions) ·
+[Build](#build) · [Credits](#credits)
 
-## What it does
+---
 
-- **Live screen:** everything that your phone shows, over USB or Wi-Fi.
-- **Control:** tap, drag and scroll with the mouse. Type with the on-screen keyboard of your phone, also with swipes.
-- **Calls and messages:** a card and a sound in the game, also while the in-game phone is in the pocket.
-- **Safe for missions:** the in-game phone always opens as the phone of the game. You change to your own phone with one button.
-- **Private:** one button hides everything at once. Nothing goes to the internet.
+## Features
 
-![A call rings in the game](docs/media/call.jpg)
-
-### Also in 3D
-
-The phone also works with the [stereoscopic 3D mod](https://bwcon.github.io/vcmods/#stereo-3d), which comes soon. Your phone shows in both eyes, at the right depth, and its text stays readable. The cards for calls and messages show in one eye only for now.
-
-![Chrome on the in-game phone, in 3D side by side: one picture for each eye](docs/media/3d.jpg)
+- **Notifications of your real Android phone in the game.** Calls and messages of your phone show
+  as cards in the game, with sound. You can answer, decline or silence a call without leaving it.
+- **See and use your real phone in the game.** Take out the game's phone and hold **T**: it shows
+  your Android's screen, live. Give it the mouse to tap, swipe and scroll.
+- **NEW: see and use the game's phone on your real Android phone.** While the game's phone is out,
+  the Vice-Versa app shows the game's phone menu on your Android. Move in it from there with
+  swipes, taps and the volume keys.
+- **NEW: get the game's calls and notifications on your real Android phone.** When someone calls
+  you in the game, your Android rings. Messages and alerts of the game's phone come in as Android
+  notifications, with their sender and text.
+- **No ReShade required.** Vice-Versa is one DLL that the game runner loads from its `mods`
+  folder. It draws in the game by itself.
+- **In-game menu (F11) to link your phone.** See the state of the link, and pair a new phone with
+  a QR code, with a 6-digit code, or over USB, without leaving the game.
+- **No complicated connections, no firewall ports.** Everything goes through adb, over USB or
+  Wireless debugging on your own network. No port has to be opened on the PC, and nothing goes to
+  the internet.
+- **It cleans up after itself.** When the game closes, Vice-Versa ends adb and everything it
+  started.
 
 ## What you need
 
-- Game build **1.0.2.1** and your **game runner**: the program that runs Vice City on your PC. The mod is tested with one runner until now. If it does not work with yours, please tell me in the [issues](https://github.com/bwcon/vice-real-phone/issues).
-- A phone with Android 11 or later. Tested with a Samsung Galaxy S23 Ultra. If you use another phone, please tell me in the [issues](https://github.com/bwcon/vice-real-phone/issues) how it works.
-- [ReShade](https://reshade.me) 6.8.0 or later, the version **with full add-on support**.
-- `adb`, a free tool by Google. Step 3 of the installation tells you where to get it.
-
-You do not need ViceHook, root, or an app on your phone.
+| | |
+|---|---|
+| Game | GTA VI build **1.0.2.1**, run with a game runner that loads DLLs from its `mods` folder. |
+| Phone | **Android 11 or later**, with Developer options turned on. iPhone is not supported. |
+| adb | Google's adb. If it is missing, Vice-Versa downloads it from Google's platform-tools the first time. |
+| Not needed | ReShade, root, ViceHook. |
 
 ## Install
 
-You do this one time. It takes about 10 minutes.
+1. Copy `mods\Vice-Versa.dll` and the folder `mods\Vice-Versa\` from this package into the `mods`
+   folder of your game runner.
+2. Put the Vice-Versa app in that folder as `mods\Vice-Versa\Vice-Versa.apk` (build it as shown in
+   [Build the app](#build-the-app)). Vice-Versa installs it on your phone, and updates it, by itself.
+3. Start the game.
 
-1. **Find the folder of your game runner.** Start the game and open the Task Manager (Ctrl+Shift+Esc). Right-click the game, and choose "Open file location". Windows shows you the program file. Keep this folder open, and close the game again.
-2. **Install ReShade.** If you already have ReShade with add-on support, go to step 3.
-   1. Open [reshade.me](https://reshade.me) and download the version "with full add-on support".
-   2. Start it, click "Browse" and choose the program file from step 1.
-   3. Choose "DirectX 10/11/12". If it asks for effects, skip them.
-3. **Get adb.** Download the [SDK Platform-Tools for Windows](https://developer.android.com/tools/releases/platform-tools) from Google and open the zip.
-4. **Download** the zip of this mod from [Releases](https://github.com/bwcon/vice-real-phone/releases) and open it.
-5. **Copy** `vice-real-phone.addon64` into the folder from step 1.
-6. **Copy** the folder `vice-phone-link` to a place that you like, for example your desktop. Put these three files from step 3 in it: `adb.exe`, `AdbWinApi.dll` and `AdbWinUsbApi.dll`.
+`mods\Vice-Versa\` then holds:
 
-```
-The folder of your game runner
-├── (the program file)         (you have this already)
-├── dxgi.dll                   <- ReShade makes this in step 2
-└── vice-real-phone.addon64    <- copy this
-
-vice-phone-link
-├── vice-phone-link.exe        <- from the zip
-├── scrcpy-server-v5.1         <- from the zip
-├── adb.exe                    <- from Google
-├── AdbWinApi.dll              <- from Google
-└── AdbWinUsbApi.dll           <- from Google
-```
+| File | What |
+|---|---|
+| `Vice-Versa.ini` | The keys. Made with the normal keys if it is missing. |
+| `Vice-Versa.log` | What Vice-Versa did, for when something goes wrong. |
+| `Vice-Versa.apk` | The Android app that Vice-Versa installs on your phone. |
+| `scrcpy-server-v5.1` | The unchanged scrcpy server, which sends your phone's screen. |
+| `adb.exe`, `AdbWinApi.dll`, `AdbWinUsbApi.dll` | Google's adb (downloaded if missing). |
+| `last-phone.txt` | The last phone, to connect again by itself. |
 
 ## Connect your phone
 
-### Wi-Fi
+First, on your phone: **Settings > About phone**, tap **Build number** seven times to turn on
+Developer options.
 
-The phone and the PC must be in the same network. Use only your own home network.
+**Wi-Fi (Wireless debugging)**
 
-1. **Turn on the developer options of the phone.** Open Settings, About phone, Software information, and tap "Build number" 7 times. On some phones, "Build number" is directly in About phone.
-2. **Start** `vice-phone-link.exe`. If Windows Firewall asks about adb, allow it for private networks.
-3. **Pair the phone**, as in this picture:
+1. The PC and the phone must be on the same network.
+2. On the phone: **Developer options > Wireless debugging**, turn it on.
+3. In the game, press **F11** and choose to pair with a QR code, then scan it from **Wireless
+   debugging > Pair device with QR code**. Or choose the 6-digit code, and type the code and port
+   that **Pair device with pairing code** shows.
 
-![Turn on Wireless debugging, tap Pair device with pairing code, and type the code on the PC](docs/media/pairing.png)
+**USB**
 
-4. **Wait for "Linked".** Then start the game.
+1. On the phone: **Developer options > USB debugging**, turn it on.
+2. Connect the cable, and allow the PC on the phone when it asks.
+3. On Samsung phones, **Auto Blocker** can stop USB debugging: turn it off while you use the mod.
 
-The next time, turn on Wireless debugging, start the link, and start the game. If the link says that the phone does not know this PC, pair it again.
-
-### USB
-
-1. Turn on the developer options, as in step 1 above. Then turn on "USB debugging" there.
-2. Samsung phones: if Auto Blocker is on, turn it off in Settings, Security and privacy. Turn it on again after you play.
-3. Unlock the phone, connect the cable, and start `vice-phone-link.exe`.
-4. The phone asks if you allow USB debugging. Tap "Allow".
+After the first time, Vice-Versa connects by itself: the last phone, a phone on USB, or a paired
+phone with Wireless debugging on. On the first start, allow the app's notifications on your phone,
+so that the game's calls and messages can show.
 
 ## Use it in the game
 
-1. Open the phone in the game.
-2. Hold **T**, or **D-pad up**. Your real phone appears.
-3. Move the mouse to move the pointer. Click to tap.
-4. Hold **T** again to go back, or close the phone.
+- **Your phone in the game:** take out the game's phone and hold **T**. The game's phone now shows
+  your Android. Press **Insert** to give the mouse to your phone (tap, swipe, scroll), and again to
+  give it back to the game. Hold **T** again to go back to the game's phone.
+- **The game's phone on your Android:** with the game's phone out, open the Vice-Versa app on your
+  phone (Vice-Versa also brings it up by itself). Swipe and tap to move in the game's phone menu.
+  Leave the app, and the game's phone shows your Android; come back to it, and the game's menu is
+  there again.
+- **Calls and messages:** a call of your phone shows as a card in the game. Hold the keys on the
+  card to answer, decline or silence it. A call of the game rings on your Android.
+- **Hide everything:** press **End** to hide Vice-Versa and its cards, for example when you record
+  or stream.
 
-### Buttons
+## Keys
 
-Hold means 0.6 seconds.
-
-| Action | Keyboard and mouse | Gamepad |
+| What | Key | In `Vice-Versa.ini` |
 |---|---|---|
-| Your phone, or the phone of the game | Hold T | Hold D-pad up |
-| Tap, drag | Left click | |
-| Scroll | Wheel | |
-| Back | Right click | |
-| Mouse for the phone, or for the game | Hold Insert | |
-| Answer a call | Hold PgUp | |
-| Decline, or hang up | Hold PgDn | |
-| Dismiss: silence the ring, but do not hang up | Hold Delete | |
-| Hide everything, also calls and messages | End | Press both sticks |
+| Vice-Versa menu (link and pairing) | F11 | `[Menu] Key` (F1 to F24) |
+| Your phone on the game's phone (hold) | T | `[Keyboard] Phone` |
+| Mouse to your phone / to the game | Insert | `[Keyboard] Mouse` |
+| Hide Vice-Versa | End | `[Keyboard] Hide` |
+| Answer / Decline / Silence a call (hold) | Page Up / Page Down / Delete | `[Keyboard] Answer`, `Decline`, `Dismiss` |
+| The keys the app presses in the game's phone menu | Arrows, Enter, Backspace | `[App] Up`, `Down`, `Left`, `Right`, `Accept`, `Back` |
 
-**Choose your own buttons:** open `vice-real-phone.ini` in the folder of the game runner. The mod makes this file at the first start. A choice can be a combination, for example `Decline=DPad Down+B` under `[Gamepad]`. Save the file, and the game uses it at once. The game also gets these buttons, so choose some that do no harm.
+Put a `+` between keys that are held together, such as `Ctrl+H`. Key names: A to Z, 0 to 9,
+F1 to F24, Num 0 to Num 9, Ctrl, Shift, Alt, Insert, Delete, Home, End, PgUp, PgDn, Up, Down,
+Left, Right, Space, Tab, Enter, Backspace, Caps Lock, Pause. The game uses a change as soon as the
+file is saved.
 
-### Calls and messages
+## Calls and messages
 
-![The card of a call and the card of a message](docs/media/alerts.png)
-
-The card shows the name of your phone, the app and the person. It never shows the text of a message.
-
-You talk through your real phone, its speaker or its headset. The game does not carry the voice. Do not use this mod for emergency calls.
+- The cards in the game show the app and who it is from, never the text of your messages.
+- The voice of a real call goes through your real phone, not through the game.
+- Do not use the mod for emergency calls: use your phone.
 
 ## Privacy and safety
 
-- The link is off until you start it. When the game closes, the link stops.
-- Nothing goes to the internet, and the mod has no account. The picture goes from your phone to your PC only.
-- The mod does not save pictures, messages or names. Its log has no names.
-- **Recordings and streams show your phone and the names on the cards.** Press **End** before you record, or turn on "Do not disturb" on the phone.
-- Debugging gives your PC deep access to your phone. Use it only with your own PC. After you play, turn off "Wireless debugging" or "USB debugging". To remove the PC from the phone, open "Wireless debugging", tap the PC, and tap "Forget".
+- The link runs only while the game is open.
+- Nothing is uploaded, and Vice-Versa keeps no pictures, messages or names of your phone. The only
+  thing it keeps is the address of the last phone, to connect again.
+- If you record or stream while your phone is on the game's phone, your phone's screen is in the
+  recording. Press **End** to hide it.
+- Turn off USB debugging and Wireless debugging when you are done.
 
 ## Questions
 
-**The link says "No phone yet".** Make sure that Wireless debugging is on and that both devices are in the same network. Unlock the phone. If this does not help, use a cable.
+**The game's phone does not show my phone.** Press **F11**: the menu shows the state of the link
+and what is missing. `mods\Vice-Versa\Vice-Versa.log` says more.
 
-**No pairing question appears.** Keep the pairing code window open on the phone. If nothing appears in 30 seconds, start the link with the addresses that the phone shows. The first one is in the pairing code window, the second one is on the "Wireless debugging" page: `vice-phone-link.exe --pair ADDRESS:PORT --connect ADDRESS:PORT`
+**Pairing does not work.** The PC and the phone must be on the same network. Codes expire after a
+short time: start pairing again from **F11**.
 
-**The in-game phone does not change.** Open ReShade in the game with Home, and look for "Vice Real Phone" in the tab "Add-ons". If it is not there, your ReShade has no add-on support, or the file is in the wrong folder.
+**The app says "Waiting for the game".** The game is not running, or the link is not up yet. Look
+at **F11**.
 
-**An app is black.** Banking apps, protected videos and the PIN screen do not allow a mirror. This is normal.
+**The game's calls and messages do not show on my phone.** Allow the Vice-Versa app's
+notifications in the phone's settings.
 
-**A call or a message does not show.** "Do not disturb" and silent notifications on the phone also stop the alerts in the game.
+**The app's keys do nothing in the game.** The game's window needs the focus.
 
-**Text looks blurry while it scrolls.** The upscaler and the frame generation of the game mix several pictures. The text is sharp when it stops.
+**Does it work with an iPhone?** No: it needs adb, which only Android has.
 
-**Does it work with an iPhone?** No. It needs Android.
+**How do I remove it?** Delete `mods\Vice-Versa.dll` and `mods\Vice-Versa\`, and uninstall the
+Vice-Versa app from your phone.
 
-**Something is wrong.** Open an [issue](https://github.com/bwcon/vice-real-phone/issues) and add the file `vice-real-phone.log` from the folder of the game runner.
+## How it works
 
-**How do I remove it?** Delete `vice-real-phone.addon64`, `vice-real-phone.ini` and `vice-real-phone.log` from the folder of the game runner, and delete the folder `vice-phone-link`.
+- **Your phone in the game:** adb starts the unchanged scrcpy server on the phone. It sends the
+  screen as H.264 video, and takes the touches and keys from the mouse. Vice-Versa paints the
+  picture on the game's phone screen, in Direct3D 12.
+- **The game's phone on your Android:** Vice-Versa copies the game's phone screen in Direct3D 12
+  and sends it to the Vice-Versa app. The app sends its gestures back as keys for the game.
+- **Calls and messages of the game:** Vice-Versa follows the game's phone (its call screen, its
+  notifications and its ringtone) and tells the app, which shows them as Android notifications.
+- The app reaches the PC through `adb reverse`: a connection that the PC opens to the phone, so no
+  port is opened on the PC.
+- Vice-Versa does not change any game file.
 
-## More
+## Build
 
-<details>
-<summary>How it works</summary>
+### Build the DLL
 
-- `vice-phone-link.exe` uses adb to start the scrcpy server on your phone. It receives the video of the screen and puts the newest picture in shared memory.
-- `vice-real-phone.addon64` is an add-on for ReShade. It finds the picture of the in-game phone while the game draws it, and copies the picture of your phone over it. It does not read or change the memory of the game, your saves or the story.
-- For calls and messages, the phone itself filters its list of notifications. Only the app, the name of the sender and the time go to the PC.
+On Windows with Visual Studio 2022 Build Tools (or Visual Studio) and the C++ workload:
 
-</details>
+    cd source\dll
+    build.cmd
 
-<details>
-<summary>Build it yourself</summary>
+Output: `build\Vice-Versa.dll` and `build\Vice-Versa.ini`. It finds the Build Tools by itself, or
+runs from an "x64 Native Tools Command Prompt".
 
-1. Install the Visual Studio 2022 Build Tools with C++.
-2. Run `build.cmd`. The files are in the folder `build`.
-3. Put `scrcpy-server-v5.1` from the [release of scrcpy 5.1](https://github.com/Genymobile/scrcpy/releases/tag/v5.1) in the folder `build`.
+It can also be cross-built on Linux with zig (`pip install ziglang`): `build_vrp.sh` is the script
+used for the builds in `mods/` (its paths are those of the machine it was made on).
 
-`build.cmd test` also runs the self-test with a pretend phone. It needs Python, ffmpeg, and the path of the `dxgi.dll` of ReShade in the variable `RESHADE_DLL`.
+### Build the app
 
-`python tests/stage.py` is for screenshots and videos. It shows an invented phone in the real game, and an invented person sends messages and calls. Your real phone takes no part.
+Open `source/android` in Android Studio and build the release (**Build > Generate App Bundles or
+APKs > APK**, or `gradlew assembleRelease`). The APK is
+`app/build/outputs/apk/release/Vice-Versa-release.apk`: copy it to `mods\Vice-Versa\Vice-Versa.apk`.
+The release is signed with the debug key, so it installs without making a key. `versionCode` in
+`app/build.gradle` must match `kAppVersion` in `source/dll/src/menu_protocol.h`: Vice-Versa updates
+the app on the phone when they differ.
 
-</details>
+## Credits
 
-## Thanks
+**Vice-Versa is built on [vice-real-phone](https://github.com/bwcon/vice-real-phone) by
+[bwcon](https://github.com/bwcon).** The idea, the link to the phone with adb and scrcpy, the real
+phone on the in-game phone, the call and message cards and the keys all come from bwcon's mod.
+Thank you, bwcon, for making it and for sharing it as free software. More of bwcon's mods:
+[bwcon.github.io/vcmods](https://bwcon.github.io/vcmods).
 
-This mod stands on the work of other people:
+Vice-Versa also thanks the people that the original mod thanks, and the projects it uses:
 
-- **[scrcpy](https://github.com/Genymobile/scrcpy)** by Romain Vimont and Genymobile. Its server sends the screen and receives the touches. Without it, there is no mod.
-- **[ReShade](https://github.com/crosire/reshade)** by Patrick Mours (crosire). Its add-on system brings the mod into the game.
-- **[Dear ImGui](https://github.com/ocornut/imgui)** by Omar Cornut. It draws the cards on the screen.
-- **Everybody who works on the open-source game runners.** They make it possible to play on PC, and their code answered many questions.
-- **[FruitBowl](https://github.com/lethaltoast/FruitBowl)** by lethaltoast. It had the idea of a real phone companion before this mod, and it showed that the screen of the in-game phone can be found.
-- The **Android Open Source Project**, for adb and its open source code.
+- [scrcpy](https://github.com/Genymobile/scrcpy) by Romain Vimont and Genymobile: the server that
+  sends the phone's screen (Apache 2.0).
+- The Android Open Source Project, for adb.
+- [Dear ImGui](https://github.com/ocornut/imgui) by Omar Cornut: the in-game menu (MIT).
+- [MinHook](https://github.com/TsudaKageyu/minhook) by Tsuda Kageyu: the hooks (BSD 2-clause).
+- [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) by Project Nayuki:
+  the pairing QR code (MIT).
+- Saira Condensed font by Omnibus-Type (SIL Open Font License).
+- ReShade by Patrick Mours (crosire), which the original mod was built on.
+- FruitBowl by lethaltoast, which inspired the original mod.
+- The developers of the open-source game runners.
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE). Parts from other projects: [THIRD_PARTY.md](THIRD_PARTY.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+Vice-Versa is free software under the **GNU General Public License v3.0**, like the original
+vice-real-phone (see `LICENSE`). The licenses of the third-party parts are in
+`source/dll/third_party` (qrcodegen's is at the top of its source files); scrcpy's is also in
+`mods/Vice-Versa/scrcpy-LICENSE.txt`.
 
-This is a fan project. It has no connection to the makers of the game, to Google or to Samsung. The mod contains no game files.
+This is a fan project. It is not made by, or connected with, the makers of the game, Google or
+Samsung, and it contains no game files.

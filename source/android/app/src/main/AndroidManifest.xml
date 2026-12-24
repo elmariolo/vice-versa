@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Solo para el socket local 127.0.0.1, que adb lleva al PC. La app no usa internet. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The game's calls and messages show as notifications of this app. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The link to the game stays open in the background (BridgeService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name">
+
+        <!-- singleTask: una sola pantalla, que el link trae al frente con "am start".
+             showWhenLocked/turnScreenOn: tambien encima de la pantalla de bloqueo. -->
+        <activity
+            android:name=".MenuActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+            android:turnScreenOn="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Exported: the PC starts it with "am start-foreground-service" when the app is not connected. -->
+        <service
+            android:name=".BridgeService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the local link to the game on the user's PC open, for the game's calls and messages." />
+        </service>
+    </application>
+</manifest>

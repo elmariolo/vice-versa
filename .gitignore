@@ -7,3 +7,12 @@ adbkey*
 adb_known_hosts*
 *.pem
 *.key
+# Android Studio
+.gradle/
+.idea/
+local.properties
+*.iml
+source/android/app/release/
+captures/
+.externalNativeBuild/
+.cxx/

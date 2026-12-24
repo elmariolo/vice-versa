@@ -1,2 +1,12 @@
 * text=auto
 *.cmd text eol=crlf
+*.bat text eol=crlf
+*.sh text eol=lf
+gradlew text eol=lf
+*.png binary
+*.apk binary
+*.dll binary
+*.jar binary
+*.ttf binary
+scrcpy-server-* binary
+*.ini text eol=crlf
