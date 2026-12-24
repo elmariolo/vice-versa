@@ -4,7 +4,7 @@
 
 **Your real Android phone inside the game, and the game's phone inside your real Android phone.**
 
-Vice-Versa is a mod for GTA VI 1.0.2.1 that joins the in-game phone and your real Android phone,
+Vice-Versa is a mod for the game that joins the in-game phone and your real Android phone,
 in both directions. It is based on [vice-real-phone](https://github.com/bwcon/vice-real-phone) by
 **bwcon**, and grows it into a two-way link: everything the original did, plus the game's own phone
 on your Android.
@@ -44,7 +44,7 @@ on your Android.
 
 | | |
 |---|---|
-| Game | GTA VI build **1.0.2.1**, run with a game runner that loads DLLs from its `mods` folder. |
+| Game | tested with Vodka, but should work with any launcher that loads DLLs from its `mods` folder. |
 | Phone | **Android 11 or later**, with Developer options turned on. iPhone is not supported. |
 | adb | Google's adb. If it is missing, Vice-Versa downloads it from Google's platform-tools the first time. |
 | Not needed | ReShade, root, ViceHook. |
