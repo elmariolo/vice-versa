@@ -19,7 +19,7 @@ constexpr char kDefaultIni[] =
     "\r\n"
     "[Keyboard]\r\n"
     "Phone=T\r\n"
-    "Mouse=Insert\r\n"
+    "Mouse=Home\r\n"
     "Hide=End\r\n"
     "Answer=PgUp\r\n"
     "Decline=PgDn\r\n"
@@ -32,7 +32,7 @@ constexpr char kDefaultIni[] =
     "Right=Right\r\n"
     "Accept=Enter\r\n"
     "Back=Backspace\r\n";
-constexpr const char *kDefaultKeys[kActions] = {"T", "Insert", "End", "PgUp", "PgDn", "Delete"};
+constexpr const char *kDefaultKeys[kActions] = {"T", "Home", "End", "PgUp", "PgDn", "Delete"};
 
 struct Button {
     std::string name;

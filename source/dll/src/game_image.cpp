@@ -95,8 +95,22 @@ bool running_copy(uint64_t base) noexcept
         mbi.State != MEM_COMMIT || !executable(mbi.Protect))
         return false;
     uint8_t seen[sizeof(kScriptTickBytes)]{};
-    return safe_copy(seen, reinterpret_cast<const void*>(at), sizeof(seen)) &&
-           std::memcmp(seen, kScriptTickBytes, sizeof(seen)) == 0;
+    if (!safe_copy(seen, reinterpret_cast<const void*>(at), sizeof(seen)))
+        return false;
+    if (std::memcmp(seen, kScriptTickBytes, sizeof(seen)) == 0)
+        return true;
+    // A script extender (VISE) hooks the script tick of the running copy: its first bytes
+    // are then a jump. Only the running copy is hooked.
+    const bool jump = seen[0] == 0xE9 || (seen[0] == 0xFF && seen[1] == 0x25) ||
+                      ((seen[0] == 0x48 || seen[0] == 0x49) && (seen[1] == 0xB8 || seen[1] == 0xBB));
+    if (jump) {
+        static bool told = false;
+        if (!told) {
+            told = true;
+            log_line("game: the script tick is hooked by another mod (VISE?): this is the running copy");
+        }
+    }
+    return jump;
 }
 
 int hex_value(char c) noexcept

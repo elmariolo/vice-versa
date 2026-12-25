@@ -32,7 +32,7 @@ CursorPosFn o_cursor_pos = nullptr;
 ClipFn o_clip = nullptr;
 
 bool blocked() { return game_input::g_menu_open.load(std::memory_order_relaxed); }
-// The mouse controls the real phone (Insert): its motion goes to the phone, not to the game.
+// The mouse controls the real phone (Home): its motion goes to the phone, not to the game.
 bool phone_mouse() { return game_input::g_block.load(std::memory_order_relaxed); }
 
 // For the log: where the game's mouse comes from while it moves the real phone.

@@ -4,6 +4,7 @@
 #include "safe_mem.h"
 
 #include <atomic>
+#include <cstdio>
 
 namespace vrp {
 namespace {
@@ -50,11 +51,47 @@ bool unique_match(const GameImage& image, const char* text, uint64_t& out) noexc
     return true;
 }
 
-bool follow(uint64_t from, uint32_t offset, const char* expect, uint64_t& out) noexcept
+// Logs the first bytes at `at`, to see what is there instead.
+void log_bytes(const char* what, uint64_t at) noexcept
 {
-    if (!rel32_target(from + offset, out))
+    uint8_t b[24]{};
+    if (!safe_copy(b, reinterpret_cast<const void*>(at), sizeof b)) {
+        log_line("labels: %s at 0x%llX cannot be read", what, static_cast<unsigned long long>(at));
+        return;
+    }
+    char text[24 * 3 + 1]{};
+    for (size_t i = 0; i < sizeof b; ++i)
+        snprintf(text + i * 3, 4, "%02X ", b[i]);
+    log_line("labels: %s at 0x%llX: %s", what, static_cast<unsigned long long>(at), text);
+}
+
+// A function that another mod or the launcher hooked starts with a jump: it still works.
+bool hooked_start(uint64_t at) noexcept
+{
+    uint8_t b[2]{};
+    if (!safe_copy(b, reinterpret_cast<const void*>(at), sizeof b))
         return false;
-    return !expect || bytes_match(out, expect);
+    return b[0] == 0xE9 || (b[0] == 0xFF && b[1] == 0x25) || (b[0] == 0x48 && b[1] == 0xB8) ||
+           (b[0] == 0x49 && b[1] == 0xBB);
+}
+
+bool follow(uint64_t from, uint32_t offset, const char* expect, const char* name,
+            uint64_t& out) noexcept
+{
+    if (!rel32_target(from + offset, out)) {
+        log_line("labels: no call to %s at +0x%X", name, offset);
+        log_bytes("the caller", from);
+        return false;
+    }
+    if (!expect || bytes_match(out, expect))
+        return true;
+    if (hooked_start(out)) {
+        log_line("labels: %s is hooked by another mod or the launcher: used as it is", name);
+        return true;
+    }
+    log_line("labels: %s did not match its expected bytes", name);
+    log_bytes(name, out);
+    return false;
 }
 
 struct LockCall {
@@ -99,11 +136,11 @@ bool text_labels_init(const GameImage& image) noexcept
         return false;
     }
     uint64_t text_lock = 0u, lock = 0u, words_of = 0u, unlock = 0u, find_entry = 0u;
-    if (!follow(exists, 0x0Au, nullptr, text_lock) ||
-        !follow(exists, 0x14u, kLockExpect, lock) ||
-        !follow(exists, 0x30u, kWordsOfExpect, words_of) ||
-        !follow(exists, 0x3Eu, kUnlockExpect, unlock) ||
-        !follow(words_of, 0x0Du, kFindEntryExpect, find_entry)) {
+    if (!follow(exists, 0x0Au, nullptr, "the text lock", text_lock) ||
+        !follow(exists, 0x14u, kLockExpect, "lock", lock) ||
+        !follow(exists, 0x30u, kWordsOfExpect, "words_of", words_of) ||
+        !follow(exists, 0x3Eu, kUnlockExpect, "unlock", unlock) ||
+        !follow(words_of, 0x0Du, kFindEntryExpect, "find_entry", find_entry)) {
         log_line("labels: a label function did not match its expected bytes");
         return false;
     }

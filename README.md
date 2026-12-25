@@ -44,7 +44,7 @@ on your Android.
 
 | | |
 |---|---|
-| Game | tested with Vodka, but should work with any launcher that loads DLLs from its `mods` folder. |
+| Game | tested with Vodka and with larp-more-better (with or without VISE), but should work with any launcher that loads DLLs from its `mods` folder. |
 | Phone | **Android 11 or later**, with Developer options turned on. iPhone is not supported. |
 | adb | Google's adb. If it is missing, Vice-Versa downloads it from Google's platform-tools the first time. |
 | Not needed | ReShade, root, ViceHook. |
@@ -94,7 +94,7 @@ so that the game's calls and messages can show.
 ## Use it in the game
 
 - **Your phone in the game:** take out the game's phone and hold **T**. The game's phone now shows
-  your Android. Press **Insert** to give the mouse to your phone (tap, swipe, scroll), and again to
+  your Android. Press **Home** to give the mouse to your phone (tap, swipe, scroll), and again to
   give it back to the game. Hold **T** again to go back to the game's phone.
 - **The game's phone on your Android:** with the game's phone out, open the Vice-Versa app on your
   phone (Vice-Versa also brings it up by itself). Swipe and tap to move in the game's phone menu.
@@ -111,7 +111,7 @@ so that the game's calls and messages can show.
 |---|---|---|
 | Vice-Versa menu (link and pairing) | F11 | `[Menu] Key` (F1 to F24) |
 | Your phone on the game's phone (hold) | T | `[Keyboard] Phone` |
-| Mouse to your phone / to the game | Insert | `[Keyboard] Mouse` |
+| Mouse to your phone / to the game | Home | `[Keyboard] Mouse` |
 | Hide Vice-Versa | End | `[Keyboard] Hide` |
 | Answer / Decline / Silence a call (hold) | Page Up / Page Down / Delete | `[Keyboard] Answer`, `Decline`, `Dismiss` |
 | The keys the app presses in the game's phone menu | Arrows, Enter, Backspace | `[App] Up`, `Down`, `Left`, `Right`, `Accept`, `Back` |

@@ -529,7 +529,7 @@ void STDMETHODCALLTYPE det_om_set(ID3D12GraphicsCommandList* list, UINT count,
 void STDMETHODCALLTYPE det_barrier(ID3D12GraphicsCommandList7* list, UINT32 count,
                                    const D3D12_BARRIER_GROUP* groups)
 {
-    if (groups && g_phone_seen.load(std::memory_order_relaxed)) {
+    if (groups) {
         AcquireSRWLockShared(&g_lock);
         for (UINT32 g = 0; g < count; ++g) {
             if (groups[g].Type != D3D12_BARRIER_TYPE_TEXTURE)
@@ -539,9 +539,21 @@ void STDMETHODCALLTYPE det_barrier(ID3D12GraphicsCommandList7* list, UINT32 coun
                 if (b.LayoutBefore != D3D12_BARRIER_LAYOUT_RENDER_TARGET ||
                     b.LayoutAfter == D3D12_BARRIER_LAYOUT_RENDER_TARGET ||
                     b.SyncBefore == D3D12_BARRIER_SYNC_SPLIT ||
-                    b.AccessBefore == D3D12_BARRIER_ACCESS_NO_ACCESS ||
-                    g_phone_targets.count(b.pResource) == 0u)
+                    b.AccessBefore == D3D12_BARRIER_ACCESS_NO_ACCESS)
                     continue;
+                // Its view may have been made before the hooks (a launcher that loads the DLL
+                // late): then the texture's size and format say it is the phone's screen.
+                if (g_phone_targets.count(b.pResource) == 0u) {
+                    if (!b.pResource || !is_phone_desc(resource_desc(b.pResource)))
+                        continue;
+                    static std::atomic<bool> told_late{false};
+                    if (!told_late.exchange(true))
+                        log_line("render: the phone's screen found by its barrier (its view was made "
+                                 "before the hooks)");
+                    g_phone_seen.store(true, std::memory_order_relaxed);
+                }
+                // The game drew the phone's screen this frame: the phone is out.
+                g_phone_frame.store(g_frame.load(std::memory_order_relaxed), std::memory_order_relaxed);
                 g_phone_barriers.fetch_add(1u, std::memory_order_relaxed);
                 static std::atomic<bool> told{false};
                 if (!told.exchange(true))
@@ -649,6 +661,27 @@ void hook_device(ID3D12Device* device) noexcept
         allocator->Release();
 }
 
+// The launcher may make its device before the DLL is loaded, or in a way that does not go
+// through D3D12CreateDevice: the swap chain's queue then gives it.
+void hook_device_from_queue(IUnknown* object) noexcept
+{
+    if (!object || g_device.load())
+        return;
+    ID3D12CommandQueue* queue = nullptr;
+    if (FAILED(object->QueryInterface(__uuidof(ID3D12CommandQueue), reinterpret_cast<void**>(&queue))) ||
+        !queue)
+        return;
+    ID3D12Device* device = nullptr;
+    if (SUCCEEDED(queue->GetDevice(__uuidof(ID3D12Device), reinterpret_cast<void**>(&device))) &&
+        device) {
+        log_line("render: the device comes from the swap chain's queue (it was not made through "
+                 "D3D12CreateDevice after the DLL loaded)");
+        hook_device(device);
+        device->Release();
+    }
+    queue->Release();
+}
+
 HRESULT WINAPI det_create_device(IUnknown* adapter, D3D_FEATURE_LEVEL level, REFIID riid,
                                  void** out)
 {
@@ -752,6 +785,7 @@ struct CreateSwapChainSlot {
                                             DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** out)
     {
         log_line("render: CreateSwapChain %d called", N);
+        hook_device_from_queue(device);
         if (desc && desc->OutputWindow)
             g_hwnd = desc->OutputWindow;
         const HRESULT hr = original(factory, device, desc, out);
@@ -773,6 +807,7 @@ struct CreateSwapChainHwndSlot {
                                             IDXGIOutput* output, IDXGISwapChain1** out)
     {
         log_line("render: CreateSwapChainForHwnd %d called", N);
+        hook_device_from_queue(device);
         if (window)
             g_hwnd = window;
         const HRESULT hr = original(factory, device, window, desc, full, output, out);

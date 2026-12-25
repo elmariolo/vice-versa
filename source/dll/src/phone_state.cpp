@@ -1311,9 +1311,26 @@ bool phone_state_start(const GameImage& image) noexcept
         {kRvaNotifyField, kBytesNotifyField, "_EVENTS_UI_NOTIFY_FIELD_CHANGED"},
         {kRvaPeekEvent, kBytesPeek, "UI event peek"},
     };
-    static bool reported[4]{};
+    // A function that another mod (VISE) hooked starts with a jump: our hook goes on top of
+    // its hook, and both work.
+    const auto hooked_start = [](uint64_t at) {
+        uint8_t b[2]{};
+        if (!safe_copy(b, reinterpret_cast<const void*>(at), sizeof b))
+            return false;
+        return b[0] == 0xE9 || (b[0] == 0xFF && b[1] == 0x25) ||
+               ((b[0] == 0x48 || b[0] == 0x49) && (b[1] == 0xB8 || b[1] == 0xBB));
+    };
+    static bool reported[4]{}, told_hooked[4]{};
     for (std::size_t i = 0; i < 4u; ++i) {
         const auto& check = checks[i];
+        if (!bytes_match(base + check.rva, check.bytes) && hooked_start(base + check.rva)) {
+            if (!told_hooked[i]) {
+                told_hooked[i] = true;
+                log_line("hooks: %s at +0x%08X is hooked by another mod (VISE?): Vice-Versa hooks it too",
+                         check.name, check.rva);
+            }
+            continue;
+        }
         if (!bytes_match(base + check.rva, check.bytes)) {
             if (reported[i])
                 return false;

@@ -119,7 +119,7 @@ DWORD WINAPI worker(void*)
     wchar_t exe[MAX_PATH]{}, self[MAX_PATH]{};
     GetModuleFileNameW(nullptr, exe, MAX_PATH);
     GetModuleFileNameW(g_module, self, MAX_PATH);
-    vrp::log_line("Vice-Versa: started (pid %lu) build 7b", pid);
+    vrp::log_line("Vice-Versa: started (pid %lu) build 7f", pid);
     vrp::log_line("process: %ls", exe);
     vrp::log_line("dll: %ls (module 0x%p)", self, static_cast<void*>(g_module));
     vrp::log_line("files: %ls", dir.c_str());
