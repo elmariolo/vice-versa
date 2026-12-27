@@ -9,7 +9,7 @@ final class Protocol {
 
     /** El puerto en el telefono. "adb reverse" lo lleva al link en el PC. */
     static final int PORT = 27290;
-    static final int VERSION = 1;
+    static final int VERSION = 4;  // 2: the game's ringtones; 3: the app opens itself; 4: the game's pictures
 
     // PC -> app
     /** Una imagen del menu del juego en JPEG, 512x1024. */
@@ -25,6 +25,19 @@ final class Protocol {
     static final int NOTICE = 5;
     /** u32 uid: the game took the notification away. */
     static final int NOTICE_GONE = 6;
+    // The game's ringtones (protocol 2).
+    /** u16 count, then per ringtone: u32 cue, u32 FNV-1a of the file, u32 its size. */
+    static final int RINGTONE_LIST = 7;
+    /** u32 cue, u32 FNV-1a, then the Ogg Opus file. */
+    static final int RINGTONE = 8;
+    /** u32 cue: the game made that ringtone's sound (the call that comes next rings with it). */
+    static final int RINGTONE_PLAY = 9;
+    /** u32 cue: a ringtone tried in the phone's Settings plays, with no call (0: it stopped). */
+    static final int RINGTONE_PREVIEW = 10;
+    /** No body: come to the front ("Display over other apps"; if not, the PC opens it with adb). */
+    static final int OPEN = 11;
+    /** u64 picture id, then its PNG: the game's app icons and contact pictures. */
+    static final int ICON = 12;
 
     // app -> PC
     /** 4 bytes: version del protocolo. */
@@ -33,6 +46,8 @@ final class Protocol {
     static final int FOREGROUND = 0x82;
     /** 1 byte: un boton para el telefono del juego (los de abajo). */
     static final int BUTTON = 0x83;
+    /** u16 count, then the u32 cues of the ringtones the app does not have. */
+    static final int RINGTONE_NEED = 0x84;
 
     // Los botones. Los mismos numeros estan en src/game_menu.h del link (MenuButton).
     static final int UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4, ACCEPT = 5, BACK = 6;

@@ -34,6 +34,8 @@ std::string g_filled_pairing, g_filled_last;
 uint32_t g_seen_result = 0;
 bool g_refused = false; // the last button press was not taken (busy or wrong text)
 bool g_just_opened = false;
+bool g_debug = false; // the log on the screen (for this game only)
+bool g_debug_menu = false; // the Debug part of the menu shows ([Menu] Debug=true)
 
 // The field that has the nav cursor: digits typed go into it.
 struct Focused {
@@ -241,6 +243,31 @@ bool action(const char* label, bool busy)
     return !busy && g_enter && ImGui::IsItemFocused();
 }
 
+// The last lines of the log at the top left, over the game.
+void draw_debug(float width, float height)
+{
+    static char lines[kRecentLines][256];
+    const int n = log_recent(lines, kRecentLines);
+    if (n <= 0)
+        return;
+    const float em = ImGui::GetFontSize();
+    ImGui::SetNextWindowPos(ImVec2(em * 0.5f, em * 0.5f), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(width * 0.6f, 0.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(0.6f);
+    const ImGuiWindowFlags flags =
+        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
+        ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoSavedSettings |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize;
+    ImGui::Begin("##vice_versa_log", nullptr, flags);
+    ImGui::SetWindowFontScale(0.75f);
+    ImGui::PushTextWrapPos(width * 0.6f - em);
+    for (int i = 0; i < n; ++i)
+        ImGui::TextUnformatted(lines[i]);
+    ImGui::PopTextWrapPos();
+    ImGui::End();
+    (void)height;
+}
+
 void draw_menu(float width, float height)
 {
     const LinkStatus s = link_service_status();
@@ -360,6 +387,17 @@ void draw_menu(float width, float height)
     else if (s.result_text[0])
         wrapped(s.result_text, s.result > 0 ? kGreen : kRed);
 
+    if (g_debug_menu) {
+        ImGui::Separator();
+        ImGui::PushStyleColor(ImGuiCol_Text, kPink);
+        ImGui::TextUnformatted("Debug");
+        ImGui::PopStyleColor();
+        if (action(g_debug ? "Log on the screen: ON" : "Log on the screen: OFF", false)) {
+            g_debug = !g_debug;
+            log_line("debug: the log on the screen is %s", g_debug ? "on" : "off");
+        }
+    }
+
     ImGui::Separator();
     wrapped("Arrows: move   Digits: type   Backspace: delete   Enter: choose   F11: close", kDim);
     ImGui::End();
@@ -387,6 +425,11 @@ void link_menu_style(float scale) noexcept
     style.Colors[ImGuiCol_ButtonActive] = ImVec4(1.0f, 0.30f, 0.60f, 1.0f);
     style.Colors[ImGuiCol_NavCursor] = ImVec4(1.0f, 0.75f, 0.88f, 1.0f);
     style.ScaleAllSizes(g_scale);
+}
+
+void link_menu_set_debug_menu(bool on) noexcept
+{
+    g_debug_menu = on;
 }
 
 void link_menu_set_key(int vk) noexcept
@@ -418,6 +461,8 @@ void link_menu_draw(float width, float height) noexcept
     }
     game_input::g_menu_open = g_open;
     feed_keys(g_open && focus);
+    if (g_debug)
+        draw_debug(width, height);
     if (g_open)
         draw_menu(width, height);
 }

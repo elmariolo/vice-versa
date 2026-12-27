@@ -7,6 +7,7 @@
 
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 
 namespace vrp {
 namespace {
@@ -28,6 +29,10 @@ void log_open(const wchar_t* path) noexcept
     }
     ReleaseSRWLockExclusive(&g_lock);
 }
+
+// The last lines, for the on-screen debug view.
+char g_recent[kRecentLines][256]{};
+int g_recent_next = 0, g_recent_count = 0;
 
 void log_line(const char* format, ...) noexcept
 {
@@ -56,8 +61,32 @@ void log_line(const char* format, ...) noexcept
         DWORD written = 0;
         WriteFile(g_file, text, static_cast<DWORD>(used), &written, nullptr);
     }
+    {
+        // The time and the text, without the process number.
+        char* const line = g_recent[g_recent_next];
+        const char* const body = std::strstr(text, "] ");
+        std::snprintf(line, sizeof g_recent[0], "%.12s %s", text, body ? body + 2 : text);
+        for (char* c = line; *c; ++c)
+            if (*c == '\r' || *c == '\n')
+                *c = '\0';
+        g_recent_next = (g_recent_next + 1) % kRecentLines;
+        if (g_recent_count < kRecentLines)
+            ++g_recent_count;
+    }
     ReleaseSRWLockExclusive(&g_lock);
     OutputDebugStringA(text);
+}
+
+int log_recent(char (*lines)[256], int max) noexcept
+{
+    AcquireSRWLockShared(&g_lock);
+    const int n = g_recent_count < max ? g_recent_count : max;
+    for (int i = 0; i < n; ++i) {
+        const int at = (g_recent_next - n + i + kRecentLines) % kRecentLines;
+        std::memcpy(lines[i], g_recent[at], sizeof g_recent[0]);
+    }
+    ReleaseSRWLockShared(&g_lock);
+    return n;
 }
 
 void log_close() noexcept

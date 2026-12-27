@@ -5,7 +5,7 @@
 namespace vrp {
 
 inline constexpr uint32_t kStateMagic = 0x53505256u; // "VRPS"
-inline constexpr uint32_t kStateVersion = 5u;
+inline constexpr uint32_t kStateVersion = 7u;
 
 inline constexpr uint32_t kMaxApps = 32u;
 inline constexpr uint32_t kMaxScreens = 32u;
@@ -137,6 +137,14 @@ struct PhoneState {
     uint32_t event_write;       // total events written
     uint32_t call_seconds;      // seconds since the call connected (0 when not connected)
     Event events[kMaxEvents];
+
+    // The game made the sound of one of its ringtones (ringtone_sound.cpp knows them).
+    uint32_t ring_cue;          // its cue
+    uint32_t ring_cue_count;    // how many times, to see a new one
+
+    // A ringtone tried in the phone's Settings: it plays on the real phone, with no call.
+    uint32_t preview_cue;       // its cue (0 when none plays)
+    uint32_t preview_count;     // how many times one started or stopped, to see a change
 };
 
 } // namespace vrp

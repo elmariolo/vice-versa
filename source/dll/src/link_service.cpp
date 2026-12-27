@@ -15,6 +15,7 @@
 
 #include "link_service.h"
 #include "phone_state.h"
+#include "game_icons.h"
 #include "log.h"
 
 #include "adb_text.h"
@@ -25,6 +26,7 @@
 #include "png.h"
 #include "link.h"
 #include "phone_watch.h"
+#include "ringtone_sound.h"
 
 #include <algorithm>
 #include <atomic>

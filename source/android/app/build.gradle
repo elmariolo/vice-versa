@@ -10,8 +10,8 @@ android {
         applicationId 'com.viceversa.app'
         minSdk 30          // Android 11, igual que el mod
         targetSdk 35
-        versionCode 1      // must be kAppVersion in src/menu_protocol.h of the DLL
-        versionName '1.0'
+        versionCode 7      // must be kAppVersion in src/menu_protocol.h of the DLL
+        versionName '1.2'
     }
 
     buildTypes {

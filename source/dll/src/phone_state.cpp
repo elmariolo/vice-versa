@@ -1,4 +1,5 @@
 #include "phone_state.h"
+#include "ringtone_sound.h"
 
 #include "log.h"
 #include "safe_mem.h"
@@ -273,8 +274,21 @@ bool untrack(uint64_t object, Tracked& removed) noexcept
 // ---------------------------------------------------------------------------
 // Home screen
 
+// The home's tiles as they were the last time it closed: an app opened while the
+// home went unseen is still known by them.
+AppTile g_last_apps[kMaxApps]{};
+uint32_t g_last_app_count = 0u;
+bool g_assumed_open = false;    // the phone is out by its input, with no home seen
+uint64_t g_last_peek_ms = 0u;   // the phone's last input event (peek)
+constexpr uint64_t kAssumedOpenFor = 1500u; // ms with no input: an assumed phone is away
+
 void clear_apps() noexcept
 {
+    if (g_state.app_count) {
+        g_last_app_count = g_state.app_count < kMaxApps ? g_state.app_count : kMaxApps;
+        for (uint32_t i = 0; i < kMaxApps; ++i)
+            g_last_apps[i] = g_state.apps[i];
+    }
     for (uint32_t i = 0; i < kMaxApps; ++i)
         g_state.apps[i] = {};
     set(g_state.app_count, 0u);
@@ -389,8 +403,30 @@ bool is_home_tile(uint32_t app_id, uint32_t* label = nullptr) noexcept
             return true;
         }
     }
+    if (g_home)
+        return false;
+    for (uint32_t i = 0; i < g_last_app_count; ++i) {
+        if (g_last_apps[i].app_id == app_id) {
+            if (label)
+                *label = g_last_apps[i].label_hash;
+            return true;
+        }
+    }
     return false;
 }
+
+// The phone's input shows its home or an app while the home went unseen: it is out.
+void assume_open(const char* why) noexcept
+{
+    if (g_home || g_state.phone_open)
+        return;
+    g_assumed_open = true;
+    set(g_state.phone_open, 1u);
+    push_event(kEvPhoneOpened, 0u);
+    log_line("phone: opened (assumed: %s; its home was not seen)", why);
+}
+
+void preview(uint32_t cue, int32_t id) noexcept; // a ringtone tried in Settings
 
 void leave_app() noexcept
 {
@@ -398,6 +434,8 @@ void leave_app() noexcept
         return;
     push_event(kEvAppClosed, g_state.current_app_id);
     log_line("phone: app closed 0x%08X '%s'", g_state.current_app_id, g_state.current_app_label);
+    if (g_state.preview_cue)
+        preview(0u, -1);
     g_state.current_app_id = 0u;
     g_state.current_app_label_hash = 0u;
     g_state.focused_text_hash = 0u;
@@ -424,6 +462,7 @@ void read_call_fields_only(uint64_t screen) noexcept;
 void home_closed() noexcept
 {
     g_home = 0u;
+    g_assumed_open = false;
     set(g_state.phone_open, 0u);
     set(g_state.inputs_enabled, 0u);
     set(g_state.focused_label_hash, 0u);
@@ -974,6 +1013,10 @@ void on_register(void* user)
         scan_notices(true);
     } else if (call.name == kNameHome && klass == kClassHome) {
         const uint64_t home = call.object + 8u;
+        if (g_assumed_open) {
+            g_assumed_open = false;
+            log_line("phone: its home is seen now (it was assumed out)");
+        }
         if (home != g_home) {
             g_home = home;
             g_state.phone_open = 1u;
@@ -1062,6 +1105,7 @@ void on_peek(void* user)
     if (!rd(call.result, has_event))
         return;
     ++g_peeks;
+    g_last_peek_ms = GetTickCount64();
     if (g_home && (g_peeks % 8u) == 0u)
         read_home(); // notification dots and app availability
     scan_notices(false);
@@ -1098,6 +1142,7 @@ void on_peek(void* user)
         }
         // Focus on a home tile means the home grid is showing again.
         if (is_home_tile(hash)) {
+            assume_open("a home tile is focused");
             set(g_state.home_focus_app_id, hash);
             leave_app();
         }
@@ -1105,8 +1150,10 @@ void on_peek(void* user)
         push_event(kEvFocusLost, index, hash);
     } else if (type == kEventSelect) {
         push_event(kEvSelect, index, hash);
-        if (hash == kParamLaunch)
+        if (hash == kParamLaunch && is_home_tile(g_state.home_focus_app_id)) {
+            assume_open("an app is opened");
             enter_app(g_state.home_focus_app_id);
+        }
     } else if (type != 0u) {
         push_event(kEvOtherUiEvent, type, index, hash);
     }
@@ -1190,6 +1237,25 @@ struct SoundOf {
 SoundOf g_sounds[64]{};  // sound id -> cue, for the sounds made since the start
 uint32_t g_sound_next = 0u;
 int32_t g_ring_sound = -1; // the ringtone that plays now
+int32_t g_preview_sound = -1; // the ringtone tried in Settings that plays now
+constexpr uint32_t kAppSettings = 0xA4FEB6F7u; // the phone's Settings
+// The sound bank the player's phone script makes its ringtones in (an NPC's phone is another
+// script, with another bank). 4 in every game seen; a ringtone tried in Settings confirms it.
+uint32_t g_phone_bank = 4u;
+
+// Caller holds the lock.
+void preview(uint32_t cue, int32_t id) noexcept
+{
+    if (g_state.preview_cue == cue && g_preview_sound == id)
+        return;
+    g_preview_sound = cue ? id : -1;
+    set(g_state.preview_cue, cue);
+    set(g_state.preview_count, g_state.preview_count + 1u);
+    if (cue)
+        log_line("settings: the ringtone 0x%08X is tried (sound %d)", cue, id);
+    else
+        log_line("settings: the ringtone tried stops");
+}
 
 uint32_t cue_of(int32_t id) noexcept
 {
@@ -1237,8 +1303,34 @@ void det_sound_create(void* cell, void* rdx)
         seen = seen || told[i] == cue;
     if (!seen && told_count < 32u) {
         told[told_count++] = cue;
-        log_line("sound: the game made sound %d for cue 0x%08X%s", id, cue,
+        log_line("sound: the game made sound %d for cue 0x%08X of bank 0x%08X%s", id, cue,
+                 static_cast<uint32_t>(args[0]),
                  cue == kCueRing ? " (phone_default_ring)" : cue == kCueNotification ? " (notification)" : "");
+    }
+    // One of the game's ringtones: the app gets its sound (the call itself comes from its screen).
+    // In the phone's Settings it is only tried: the real phone plays it, with no call.
+    if (ringtone_known(cue)) {
+        Lock lock;
+        const uint32_t bank = static_cast<uint32_t>(args[0]);
+        if (g_state.current_app_id == kAppSettings) {
+            if (bank != g_phone_bank) {
+                log_line("settings: the phone makes its ringtones in bank %u (it was %u)", bank, g_phone_bank);
+                g_phone_bank = bank;
+            }
+            preview(cue, id);
+            return;
+        }
+        // In the phone's bank it is the player's phone: the real phone rings now, with the game.
+        // Another phone's ringtone (an NPC's) tells the app nothing.
+        if (bank == g_phone_bank) {
+            set(g_state.ring_cue, cue);
+            set(g_state.ring_cue_count, g_state.ring_cue_count + 1u);
+            log_line("call: the player's phone rings with 0x%08X (sound %d, bank %u)", cue, id, bank);
+            ringtone(true, id);
+        } else {
+            log_line("call: the ringtone 0x%08X sounds in bank %u, not the phone's (%u): another phone",
+                     cue, bank, g_phone_bank);
+        }
     }
 }
 
@@ -1247,8 +1339,9 @@ void det_sound_play(void* cell, void* rdx)
     uint64_t args[1]{};
     const bool got = cell_args(cell, args, 1u);
     g_orig_sound_play(cell, rdx);
-    if (got && cue_of(static_cast<int32_t>(args[0])) == kCueRing)
+    if (got && cue_of(static_cast<int32_t>(args[0])) == kCueRing) {
         ringtone(true, static_cast<int32_t>(args[0]));
+    }
 }
 
 void det_sound_stop(void* cell, void* rdx)
@@ -1256,8 +1349,13 @@ void det_sound_stop(void* cell, void* rdx)
     uint64_t args[1]{};
     const bool got = cell_args(cell, args, 1u);
     g_orig_sound_stop(cell, rdx);
-    if (got && static_cast<int32_t>(args[0]) == g_ring_sound)
+    if (!got)
+        return;
+    if (static_cast<int32_t>(args[0]) == g_ring_sound)
         ringtone(false, g_ring_sound);
+    Lock lock;
+    if (g_preview_sound >= 0 && static_cast<int32_t>(args[0]) == g_preview_sound)
+        preview(0u, -1);
 }
 
 void det_sound_cleanup(void* cell, void* rdx)
@@ -1271,6 +1369,8 @@ void det_sound_cleanup(void* cell, void* rdx)
     if (id == g_ring_sound)
         ringtone(false, id);
     Lock lock;
+    if (g_preview_sound >= 0 && id == g_preview_sound)
+        preview(0u, -1);
     for (SoundOf& s : g_sounds)
         if (s.cue && s.id == id)
             s = {};
@@ -1416,6 +1516,16 @@ void phone_state_snapshot(PhoneState& out) noexcept
         return;
     }
     Lock lock;
+    // An assumed phone has no home to close it: it is away when its input stops.
+    if (g_assumed_open && !g_home && GetTickCount64() - g_last_peek_ms > kAssumedOpenFor) {
+        g_assumed_open = false;
+        leave_app();
+        set(g_state.phone_open, 0u);
+        set(g_state.home_focus_app_id, 0u);
+        push_event(kEvPhoneClosed, 0u);
+        log_line("phone: closed (assumed: no input for %llu ms)",
+                 static_cast<unsigned long long>(kAssumedOpenFor));
+    }
     out = g_state;
 }
 

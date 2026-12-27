@@ -47,14 +47,17 @@ set CFLAGS=/nologo /O2 /MT /W3 /EHsc /std:c++17 /utf-8 /DNDEBUG /DUNICODE /D_UNI
 set MHFLAGS=/nologo /O2 /MT /W3 /DNDEBUG /Ithird_party\minhook\include
 
 cl %MHFLAGS% /c third_party\minhook\src\buffer.c third_party\minhook\src\hook.c third_party\minhook\src\trampoline.c third_party\minhook\src\hde\hde64.c /Fobuild\obj\ || goto :fail
-cl %CFLAGS% /c src\dllmain.cpp src\phone_state.cpp src\game_image.cpp src\text_labels.cpp src\safe_mem.cpp src\log.cpp src\d3d12_hooks.cpp src\app_buttons.cpp src\real_phone_control.cpp src\overlay.cpp src\link_service.cpp src\link_menu.cpp src\input_block.cpp third_party\qrcodegen\qrcodegen.cpp third_party\imgui\imgui.cpp third_party\imgui\imgui_draw.cpp third_party\imgui\imgui_tables.cpp third_party\imgui\imgui_widgets.cpp third_party\imgui\backends\imgui_impl_dx12.cpp /Fobuild\obj\ || goto :fail
+cl %CFLAGS% /c src\dllmain.cpp src\phone_state.cpp src\game_image.cpp src\text_labels.cpp src\safe_mem.cpp src\log.cpp src\d3d12_hooks.cpp src\app_buttons.cpp src\real_phone_control.cpp src\overlay.cpp src\link_service.cpp src\link_menu.cpp src\input_block.cpp src\ringtone_sound.cpp src\game_icons.cpp third_party\qrcodegen\qrcodegen.cpp third_party\imgui\imgui.cpp third_party\imgui\imgui_draw.cpp third_party\imgui\imgui_tables.cpp third_party\imgui\imgui_widgets.cpp third_party\imgui\backends\imgui_impl_dx12.cpp /Fobuild\obj\ || goto :fail
 rc /nologo /fo build\obj\font.res src\font.rc || goto :fail
 link /nologo /DLL /OUT:build\Vice-Versa.dll build\obj\*.obj build\obj\font.res kernel32.lib user32.lib psapi.lib gdi32.lib d3dcompiler.lib winmm.lib shell32.lib ws2_32.lib ole32.lib oleaut32.lib mfplat.lib mfuuid.lib wmcodecdspuuid.lib windowscodecs.lib urlmon.lib iphlpapi.lib d3d12.lib dxgi.lib uuid.lib || goto :fail
+
+if not exist build\watch mkdir build\watch
+cl %CFLAGS% src\watch\vv_watch.cpp /Fobuild\watch\ /Fe:build\Vice-Versa-watch.exe /link /SUBSYSTEM:WINDOWS kernel32.lib shell32.lib || goto :fail
 
 if not exist build\Vice-Versa.ini copy /y Vice-Versa.ini build\ >nul
 
 echo.
-echo Built build\Vice-Versa.dll
+echo Built build\Vice-Versa.dll and build\Vice-Versa-watch.exe (it goes in mods\Vice-Versa)
 exit /b 0
 
 :fail

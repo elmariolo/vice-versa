@@ -30,6 +30,14 @@ on your Android.
 - **NEW: get the game's calls and notifications on your real Android phone.** When someone calls
   you in the game, your Android rings. Messages and alerts of the game's phone come in as Android
   notifications, with their sender and text.
+- **NEW in 1.2: the game's own ringtones and pictures.** Your Android rings with the ringtone you
+  chose in the game's phone, at the same moment as the game (a ringtone of an NPC's phone does not
+  ring it). A ringtone you try in the game's Settings plays on your Android too. Notifications and
+  calls show the game's contact pictures and app icons. Vice-Versa reads them from the game's own
+  files when the game starts (`audio.rpf` and `data\ttdb\ui\ttdb_ui.ttpf`): none of them is in
+  this package.
+- **NEW in 1.2: the app comes up by itself** when you take out the game's phone (with Android's
+  "Display over other apps", which Vice-Versa allows for it).
 - **No ReShade required.** Vice-Versa is one DLL that the game runner loads from its `mods`
   folder. It draws in the game by itself.
 - **In-game menu (F11) to link your phone.** See the state of the link, and pair a new phone with
@@ -38,7 +46,8 @@ on your Android.
   Wireless debugging on your own network. No port has to be opened on the PC, and nothing goes to
   the internet.
 - **It cleans up after itself.** When the game closes, Vice-Versa ends adb and everything it
-  started.
+  started. `Vice-Versa-watch.exe` waits for the game to end, however it ends (a crash too), and
+  then ends every `adb.exe` still running, including another program's.
 
 ## What you need
 
@@ -64,6 +73,7 @@ on your Android.
 | `Vice-Versa.ini` | The keys. Made with the normal keys if it is missing. |
 | `Vice-Versa.log` | What Vice-Versa did, for when something goes wrong. |
 | `Vice-Versa.apk` | The Android app that Vice-Versa installs on your phone. |
+| `Vice-Versa-watch.exe` | Ends adb when the game ends, even after a crash. |
 | `scrcpy-server-v5.1` | The unchanged scrcpy server, which sends your phone's screen. |
 | `adb.exe`, `AdbWinApi.dll`, `AdbWinUsbApi.dll` | Google's adb (downloaded if missing). |
 | `last-phone.txt` | The last phone, to connect again by itself. |
@@ -88,8 +98,10 @@ Developer options.
 3. On Samsung phones, **Auto Blocker** can stop USB debugging: turn it off while you use the mod.
 
 After the first time, Vice-Versa connects by itself: the last phone, a phone on USB, or a paired
-phone with Wireless debugging on. On the first start, allow the app's notifications on your phone,
-so that the game's calls and messages can show.
+phone with Wireless debugging on. Vice-Versa gives the app what it needs on the phone by itself,
+through adb: its notifications, "Display over other apps", and no battery saving for it (so that
+Android does not stop its link while the phone sleeps). Some phones (Xiaomi, Samsung) have a
+battery saver of their own: if the app still disconnects, turn it off there for Vice-Versa.
 
 ## Use it in the game
 
@@ -115,6 +127,9 @@ so that the game's calls and messages can show.
 | Hide Vice-Versa | End | `[Keyboard] Hide` |
 | Answer / Decline / Silence a call (hold) | Page Up / Page Down / Delete | `[Keyboard] Answer`, `Decline`, `Dismiss` |
 | The keys the app presses in the game's phone menu | Arrows, Enter, Backspace | `[App] Up`, `Down`, `Left`, `Right`, `Accept`, `Back` |
+
+`Debug=true` in `[Menu]` (not in the file as it comes) adds a Debug part to the F11 menu, with the
+log on the screen.
 
 Put a `+` between keys that are held together, such as `Ctrl+H`. Key names: A to Z, 0 to 9,
 F1 to F24, Num 0 to Num 9, Ctrl, Shift, Alt, Insert, Delete, Home, End, PgUp, PgDn, Up, Down,
@@ -179,7 +194,8 @@ On Windows with Visual Studio 2022 Build Tools (or Visual Studio) and the C++ wo
     cd source\dll
     build.cmd
 
-Output: `build\Vice-Versa.dll` and `build\Vice-Versa.ini`. It finds the Build Tools by itself, or
+Output: `build\Vice-Versa.dll`, `build\Vice-Versa-watch.exe` (it goes in `mods\Vice-Versa\`) and
+`build\Vice-Versa.ini`. It finds the Build Tools by itself, or
 runs from an "x64 Native Tools Command Prompt".
 
 It can also be cross-built on Linux with zig (`pip install ziglang`): `build_vrp.sh` is the script
@@ -211,6 +227,12 @@ Vice-Versa also thanks the people that the original mod thanks, and the projects
 - [MinHook](https://github.com/TsudaKageyu/minhook) by Tsuda Kageyu: the hooks (BSD 2-clause).
 - [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) by Project Nayuki:
   the pairing QR code (MIT).
+- [stb_image and stb_image_write](https://github.com/nothings/stb) by Sean Barrett: zlib and PNG
+  for the game's pictures (MIT or public domain).
+- [bcdec](https://github.com/iOrange/bcdec) by Sergii Kudlai: the BC7 and BC1-3 decoder for the
+  game's pictures (MIT or public domain).
+- [SixNG](https://github.com/holdmysocks/SixNG) by holdmysocks: its notes on the game's texture
+  stores showed how `ttdb_ui.ttpf` is made (no code of it is used).
 - Saira Condensed font by Omnibus-Type (SIL Open Font License).
 - ReShade by Patrick Mours (crosire), which the original mod was built on.
 - FruitBowl by lethaltoast, which inspired the original mod.

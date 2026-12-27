@@ -2,6 +2,10 @@ package com.viceversa.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.provider.Settings;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.content.Intent;
@@ -64,6 +68,36 @@ public final class MenuActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+        else
+            askOverlay();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        askOverlay();
+    }
+
+    /** Once: "Display over other apps" lets this screen come to the front by itself when the
+     *  game's phone is taken out. Without it the PC opens it with adb, as before. */
+    private void askOverlay() {
+        if (Settings.canDrawOverlays(this)) return;
+        final SharedPreferences prefs = getSharedPreferences("viceversa", MODE_PRIVATE);
+        if (prefs.getBoolean("overlay_asked", false)) return;
+        prefs.edit().putBoolean("overlay_asked", true).apply();
+        new AlertDialog.Builder(this)
+                .setTitle("Display over other apps")
+                .setMessage("Allow it, and this screen opens by itself when you take out the phone in the game. "
+                        + "Without it, the PC opens it, as before.")
+                .setPositiveButton("Allow", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (RuntimeException ignored) {
+                    }
+                })
+                .setNegativeButton("Not now", null)
+                .show();
     }
 
     @Override

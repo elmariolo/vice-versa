@@ -1,6 +1,8 @@
 package com.viceversa.app;
 
 import android.content.Context;
+import android.content.Intent;
+import android.provider.Settings;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Log;
@@ -38,9 +40,11 @@ final class Bridge implements Runnable {
     private volatile Socket socket;
     private volatile boolean foreground;
     private GameAlerts alerts;
+    private Context context;
 
     synchronized void start(Context context) {
         if (thread != null) return;
+        this.context = context.getApplicationContext();
         alerts = new GameAlerts(context);
         thread = new Thread(this, "viceversa-bridge");
         thread.setDaemon(true);
@@ -93,6 +97,20 @@ final class Bridge implements Runnable {
                 close(s);
             }
         });
+    }
+
+    /** The game's phone is out: the screen comes to the front. Without "Display over other
+     *  apps" Android does not let it from the background, and the PC opens it with adb. */
+    private void open() {
+        final Context c = context;
+        if (c == null || foreground || !Settings.canDrawOverlays(c)) return;
+        try {
+            c.startActivity(new Intent(c, MenuActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(MenuActivity.FROM_GAME, true));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "could not come to the front", e);
+        }
     }
 
     private static void close(Socket s) {
@@ -163,21 +181,63 @@ final class Bridge implements Runnable {
                 haveState = true;
                 if (a != null) a.view().setState(lastVisible, lastAndroid);
                 break;
+            case Protocol.ICON:
+                if (size > 8) alerts.onIcon(ByteBuffer.wrap(body, 0, size).getLong(), body, 8, size - 8);
+                break;
+            case Protocol.OPEN:
+                open();
+                break;
             case Protocol.HIDE:
                 if (a != null) a.hideForGame();
                 break;
             case Protocol.CALL: {
                 ByteBuffer b = ByteBuffer.wrap(body, 0, size);
                 int state = b.get() & 0xFF;
-                alerts.onCall(state, text(b), text(b));
+                String caller = text(b), status = text(b);
+                long icon = b.remaining() >= 8 ? b.getLong() : 0;
+                alerts.onCall(state, caller, status, icon);
                 break;
             }
             case Protocol.NOTICE: {
                 ByteBuffer b = ByteBuffer.wrap(body, 0, size);
                 int uid = b.getInt();
-                alerts.onNotice(uid, text(b), text(b));
+                String header = text(b), message = text(b);
+                long appIcon = 0, contactIcon = 0;
+                if (b.remaining() >= 16) {
+                    appIcon = b.getLong();
+                    contactIcon = b.getLong();
+                }
+                alerts.onNotice(uid, header, message, appIcon, contactIcon);
                 break;
             }
+            case Protocol.RINGTONE_LIST: {
+                ByteBuffer b = ByteBuffer.wrap(body, 0, size);
+                int n = b.getShort() & 0xFFFF;
+                int[] cues = new int[n], sums = new int[n], sizes = new int[n];
+                for (int i = 0; i < n; i++) {
+                    cues[i] = b.getInt();
+                    sums[i] = b.getInt();
+                    sizes[i] = b.getInt();
+                }
+                int[] need = alerts.onRingtoneList(cues, sums, sizes);
+                ByteBuffer out = ByteBuffer.allocate(2 + 4 * need.length);
+                out.putShort((short) need.length);
+                for (int cue : need) out.putInt(cue);
+                send(Protocol.RINGTONE_NEED, out.array());
+                break;
+            }
+            case Protocol.RINGTONE:
+                if (size > 8) {
+                    ByteBuffer b = ByteBuffer.wrap(body, 0, size);
+                    alerts.onRingtone(b.getInt(), b.getInt(), body, 8, size - 8);
+                }
+                break;
+            case Protocol.RINGTONE_PREVIEW:
+                if (size >= 4) alerts.onRingtonePreview(ByteBuffer.wrap(body, 0, size).getInt());
+                break;
+            case Protocol.RINGTONE_PLAY:
+                if (size >= 4) alerts.onRingtonePlay(ByteBuffer.wrap(body, 0, size).getInt());
+                break;
             case Protocol.NOTICE_GONE:
                 if (size >= 4) alerts.onNoticeGone(ByteBuffer.wrap(body, 0, size).getInt());
                 break;

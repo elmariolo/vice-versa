@@ -12,6 +12,8 @@
 #include "d3d12_hooks.h"
 #include "game_image.h"
 #include "log.h"
+#include "ringtone_sound.h"
+#include "game_icons.h"
 #include "phone_state.h"
 #include "real_phone_control.h"
 #include "link_service.h"
@@ -74,6 +76,39 @@ DWORD WINAPI close_watch(void*)
     return 0;
 }
 
+// Vice-Versa-watch.exe waits for the game to end, however it ends (a crash too), and then ends
+// every adb.exe still running. It leaves the game's job if the job allows it, so that it
+// outlives the game.
+void start_watch(const std::wstring& dir, const std::wstring& log_name)
+{
+    const std::wstring exe = dir + L"Vice-Versa-watch.exe";
+    if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        vrp::log_line("watch: Vice-Versa-watch.exe is not in the mod's folder: adb may stay running after the game");
+        return;
+    }
+    wchar_t pid[16];
+    wsprintfW(pid, L"%lu", GetCurrentProcessId());
+    std::wstring command = L"\"" + exe + L"\" " + pid + L" \"" + log_name + L"\"";
+    STARTUPINFOW si{sizeof si};
+    PROCESS_INFORMATION pi{};
+    bool apart = true;
+    BOOL ok = CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, FALSE,
+                             CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW, nullptr, dir.c_str(), &si, &pi);
+    if (!ok) {
+        apart = false;
+        ok = CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
+                            dir.c_str(), &si, &pi);
+    }
+    if (!ok) {
+        vrp::log_line("watch: Vice-Versa-watch.exe does not start (error %lu)", GetLastError());
+        return;
+    }
+    vrp::log_line("watch: Vice-Versa-watch.exe watches the game (pid %lu)%s", pi.dwProcessId,
+                  apart ? "" : "; it could not leave the game's job, so a crash may end it too");
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+}
+
 DWORD WINAPI worker(void*)
 {
     // Everything the mod uses lives in a folder named like the DLL, next to it:
@@ -119,7 +154,7 @@ DWORD WINAPI worker(void*)
     wchar_t exe[MAX_PATH]{}, self[MAX_PATH]{};
     GetModuleFileNameW(nullptr, exe, MAX_PATH);
     GetModuleFileNameW(g_module, self, MAX_PATH);
-    vrp::log_line("Vice-Versa: started (pid %lu) build 7f", pid);
+    vrp::log_line("Vice-Versa: started (pid %lu) 1.2", pid);
     vrp::log_line("process: %ls", exe);
     vrp::log_line("dll: %ls (module 0x%p)", self, static_cast<void*>(g_module));
     vrp::log_line("files: %ls", dir.c_str());
@@ -149,6 +184,13 @@ DWORD WINAPI worker(void*)
             vrp::link_menu_set_key(VK_F1 + n - 1);
         else
             vrp::log_line("Vice-Versa.ini: [Menu] Key must be F1 to F24; F11 is used");
+        // [Menu] Debug=true: the menu's Debug part. Not in the ini as it comes: it is added on purpose.
+        wchar_t debug[16]{};
+        GetPrivateProfileStringW(L"Menu", L"Debug", L"", debug, 16, ini.c_str());
+        const bool on = _wcsicmp(debug, L"true") == 0 || _wcsicmp(debug, L"1") == 0 || _wcsicmp(debug, L"yes") == 0;
+        vrp::link_menu_set_debug_menu(on);
+        if (on)
+            vrp::log_line("Vice-Versa.ini: [Menu] Debug=true, the menu shows its Debug part");
     }
     vrp::d3d12_hooks_install();
     vrp::input_block_install();
@@ -184,7 +226,10 @@ DWORD WINAPI worker(void*)
     if (runs_link) {
         char narrow[MAX_PATH]{};
         WideCharToMultiByte(CP_ACP, 0, dir.c_str(), -1, narrow, MAX_PATH, nullptr, nullptr);
+        start_watch(dir, log_name);
         vrp::link_service_start(narrow);
+        vrp::ringtone_prepare();  // every ringtone of the game, ready for the app
+        vrp::game_icons_start();
     }
 
     // 2. Install the hooks. The runner can still be writing code right after
